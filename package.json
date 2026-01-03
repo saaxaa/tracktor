@@ -1,0 +1,16 @@
+{
+  "name": "snow-tractor-game",
+  "version": "1.0.0",
+  "description": "Детская игра про уборку снега - снегоуборочный трактор",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["game", "snow", "tractor", "kids"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

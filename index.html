@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Снегоуборочный Трактор - Детская Игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .game-container.fullscreen {
+            width: 100vw;
+            height: 100vh;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .game-container.fullscreen .header {
+            width: 100%;
+            max-width: none;
+        }
+
+        .game-container.fullscreen #gameCanvas {
+            flex: 1;
+            max-height: calc(100vh - 150px);
+            width: auto;
+        }
+
+        .game-container.fullscreen .controls-info {
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 800px;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .score-panel {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #a0a0a0;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .stat-value.coins {
+            color: #ffd700;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-label {
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .speed-slider {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #4CAF50, #FFC107, #f44336);
+            outline: none;
+        }
+
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .speed-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .header-btn.fullscreen-btn {
+            background: rgba(33, 150, 243, 0.5);
+        }
+
+        .header-btn.fullscreen-btn:hover {
+            background: rgba(33, 150, 243, 0.7);
+        }
+
+        #gameCanvas {
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .controls-info {
+            display: flex;
+            gap: 15px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .key {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .key-icon {
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .brush-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 15px;
+            background: rgba(255, 107, 53, 0.3);
+            border-radius: 10px;
+            color: #fff;
+        }
+
+        .brush-bar {
+            width: 100px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .brush-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35, #ff9966);
+            transition: width 0.3s;
+        }
+
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .game-over-panel {
+            background: linear-gradient(135deg, #2d3436 0%, #1e272e 100%);
+            padding: 40px 60px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-over-title {
+            color: #fff;
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            color: #4CAF50;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .final-coins {
+            color: #ffd700;
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .start-panel {
+            background: linear-gradient(135deg, #2d3436 0%, #1e272e 100%);
+            padding: 50px 70px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .start-title {
+            color: #fff;
+            font-size: 42px;
+            margin-bottom: 15px;
+        }
+
+        .start-subtitle {
+            color: #a0a0a0;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .tractor-icon {
+            font-size: 80px;
+            margin-bottom: 30px;
+        }
+
+        .start-btn {
+            padding: 18px 50px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(33, 150, 243, 0.5);
+        }
+
+        .instructions {
+            margin-top: 25px;
+            color: #888;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .instructions span {
+            color: #ffd700;
+        }
+
+        /* Скрываем обычные контролы на мобильных */
+        @media (max-width: 900px), (pointer: coarse) {
+            .controls-info {
+                display: none;
+            }
+
+            .header {
+                width: 95%;
+                padding: 10px 15px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .score-panel {
+                gap: 10px;
+            }
+
+            .stat-value {
+                font-size: 18px;
+            }
+
+            .stat-label {
+                font-size: 10px;
+            }
+
+            .speed-control {
+                display: none;
+            }
+
+            .brush-indicator {
+                padding: 5px 10px;
+                font-size: 12px;
+            }
+
+            .brush-bar {
+                width: 60px;
+            }
+
+            .start-panel {
+                padding: 30px 40px;
+            }
+
+            .start-title {
+                font-size: 28px;
+            }
+
+            .instructions {
+                font-size: 12px;
+            }
+
+            #gameCanvas {
+                max-width: 100vw;
+                max-height: calc(100vh - 150px);
+            }
+        }
+
+        /* Touch hint для мобильных */
+        .touch-hint {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 12px;
+            text-align: center;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        @media (pointer: coarse) {
+            .touch-hint {
+                display: block;
+            }
+        }
+
+        /* Уведомление об аварии */
+        .crash-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(255, 0, 0, 0.9);
+            color: #fff;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 200;
+            pointer-events: none;
+            opacity: 0;
+            transition: transform 0.2s, opacity 0.3s;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+        }
+
+        .crash-notification.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="start-overlay" id="startOverlay">
+        <div class="start-panel">
+            <div class="tractor-icon">🚜</div>
+            <h1 class="start-title">Снегоуборочный Трактор</h1>
+            <p class="start-subtitle">Очисти дорогу от снега!</p>
+            <button class="start-btn" id="startBtn">Начать игру</button>
+            <p class="instructions">
+                ← → — движение влево/вправо<br>
+                ↑ — ехать вперёд | ↓ — тормоз<br>
+                + / - — изменить скорость<br>
+                ПРОБЕЛ — прыжок + стрельба щёткой<br>
+                <span>🪙 Собирай монетки для расширения щётки!</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-panel">
+            <h2 class="game-over-title">Игра окончена!</h2>
+            <p style="color: #fff; margin-bottom: 10px;">Ты очистил:</p>
+            <div class="final-score" id="finalScore">0 м</div>
+            <div class="final-coins" id="finalCoins">🪙 0 монет собрано</div>
+            <button class="restart-btn" id="restartBtn">Играть снова</button>
+        </div>
+    </div>
+
+    <div class="game-container" id="gameContainer">
+        <div class="header">
+            <div class="score-panel">
+                <div class="stat">
+                    <div class="stat-label">Очищено</div>
+                    <div class="stat-value" id="distance">0 м</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Очки</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">🪙 Монеты</div>
+                    <div class="stat-value coins" id="coins">0</div>
+                </div>
+            </div>
+            <div class="brush-indicator">
+                <span>🧹 Щётка:</span>
+                <div class="brush-bar">
+                    <div class="brush-fill" id="brushFill" style="width: 5%"></div>
+                </div>
+            </div>
+            <div class="header-buttons">
+                <button class="header-btn" id="restartGameBtn">🔄 Заново</button>
+                <button class="header-btn fullscreen-btn" id="fullscreenBtn">⛶ Полный экран</button>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div class="controls-info">
+            <div class="key">
+                <span class="key-icon">←</span>
+                <span>Влево</span>
+            </div>
+            <div class="key">
+                <span class="key-icon">→</span>
+                <span>Вправо</span>
+            </div>
+            <div class="key">
+                <span class="key-icon">↑</span>
+                <span>Вперёд</span>
+            </div>
+            <div class="key">
+                <span class="key-icon">↓</span>
+                <span>Тормоз</span>
+            </div>
+            <div class="key">
+                <span class="key-icon">ПРОБЕЛ</span>
+                <span>Прыжок+Стрельба</span>
+            </div>
+            <div class="key">
+                <span class="key-icon">+ / -</span>
+                <span>Скорость</span>
+            </div>
+            <div class="speed-control">
+                <span class="speed-label">Скорость:</span>
+                <input type="range" class="speed-slider" id="speedSlider" min="1" max="5" value="2">
+                <span class="speed-label" id="speedValue">2x</span>
+            </div>
+        </div>
+
+        <!-- Touch hint для мобильных -->
+        <div class="touch-hint" id="touchHint">
+            👆 Тап = прыжок+стрельба | ←→ Свайп = движение | ↑ = газ | ↓ = тормоз
+        </div>
+
+        <!-- Уведомление об аварии -->
+        <div class="crash-notification" id="crashNotification">
+            💥 АВАРИЯ!
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const distanceDisplay = document.getElementById('distance');
+        const scoreDisplay = document.getElementById('score');
+        const coinsDisplay = document.getElementById('coins');
+        const brushFill = document.getElementById('brushFill');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const finalScore = document.getElementById('finalScore');
+        const finalCoins = document.getElementById('finalCoins');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const restartGameBtn = document.getElementById('restartGameBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const gameContainer = document.getElementById('gameContainer');
+
+        // Загрузка изображения трактора и удаление белого фона
+        const tractorImage = new Image();
+        tractorImage.src = '39566.jpg';
+        let tractorImageLoaded = false;
+        let tractorCanvas = null;
+        
+        tractorImage.onload = () => {
+            // Создаём временный canvas для удаления белого фона
+            tractorCanvas = document.createElement('canvas');
+            tractorCanvas.width = tractorImage.width;
+            tractorCanvas.height = tractorImage.height;
+            const tempCtx = tractorCanvas.getContext('2d');
+            tempCtx.drawImage(tractorImage, 0, 0);
+            
+            // Получаем данные пикселей
+            const imageData = tempCtx.getImageData(0, 0, tractorCanvas.width, tractorCanvas.height);
+            const data = imageData.data;
+            
+            // Удаляем белый/светлый фон
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                
+                // Если пиксель близок к белому (все компоненты > 240)
+                if (r > 240 && g > 240 && b > 240) {
+                    data[i + 3] = 0; // Делаем прозрачным
+                }
+                // Сглаживаем края (полупрозрачность для почти белых)
+                else if (r > 220 && g > 220 && b > 220) {
+                    data[i + 3] = Math.floor((255 - Math.max(r, g, b)) * 7);
+                }
+            }
+            
+            tempCtx.putImageData(imageData, 0, 0);
+            tractorImageLoaded = true;
+        };
+
+        // Загрузка изображения ёлки и удаление белого фона
+        const elkaImage = new Image();
+        elkaImage.src = 'elka.jpg';
+        let elkaImageLoaded = false;
+        let elkaCanvas = null;
+        
+        elkaImage.onload = () => {
+            // Создаём временный canvas для удаления белого фона
+            elkaCanvas = document.createElement('canvas');
+            elkaCanvas.width = elkaImage.width;
+            elkaCanvas.height = elkaImage.height;
+            const tempCtx = elkaCanvas.getContext('2d');
+            tempCtx.drawImage(elkaImage, 0, 0);
+            
+            // Получаем данные пикселей
+            const imageData = tempCtx.getImageData(0, 0, elkaCanvas.width, elkaCanvas.height);
+            const data = imageData.data;
+            
+            // Удаляем белый/светлый фон
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                
+                // Если пиксель близок к белому (все компоненты > 245)
+                if (r > 245 && g > 245 && b > 245) {
+                    data[i + 3] = 0; // Делаем прозрачным
+                }
+                // Сглаживаем края (полупрозрачность для почти белых)
+                else if (r > 230 && g > 230 && b > 230) {
+                    data[i + 3] = Math.floor((255 - Math.max(r, g, b)) * 10);
+                }
+            }
+            
+            tempCtx.putImageData(imageData, 0, 0);
+            elkaImageLoaded = true;
+        };
+
+        // Загрузка изображения машинки и удаление белого фона
+        const carImage = new Image();
+        carImage.src = '10382555.png';
+        let carImageLoaded = false;
+        let carCanvas = null;
+        
+        carImage.onload = () => {
+            // Создаём временный canvas для удаления белого фона
+            carCanvas = document.createElement('canvas');
+            carCanvas.width = carImage.width;
+            carCanvas.height = carImage.height;
+            const tempCtx = carCanvas.getContext('2d');
+            tempCtx.drawImage(carImage, 0, 0);
+            
+            // Получаем данные пикселей
+            const imageData = tempCtx.getImageData(0, 0, carCanvas.width, carCanvas.height);
+            const data = imageData.data;
+            
+            // Удаляем белый/светлый фон
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                
+                // Если пиксель близок к белому
+                if (r > 245 && g > 245 && b > 245) {
+                    data[i + 3] = 0;
+                }
+                else if (r > 230 && g > 230 && b > 230) {
+                    data[i + 3] = Math.floor((255 - Math.max(r, g, b)) * 10);
+                }
+            }
+            
+            tempCtx.putImageData(imageData, 0, 0);
+            carImageLoaded = true;
+        };
+
+        // Базовые размеры (для обычного режима)
+        const BASE_WIDTH = 800;
+        const BASE_HEIGHT = 600;
+        let scale = 1;
+        let isFullscreen = false;
+
+        // Игровые константы (базовые, будут масштабироваться)
+        const BASE_ROAD_WIDTH = 400;
+        let ROAD_WIDTH = BASE_ROAD_WIDTH;
+        let ROAD_LEFT = (canvas.width - ROAD_WIDTH) / 2;
+        let ROAD_RIGHT = ROAD_LEFT + ROAD_WIDTH;
+        const CURB_WIDTH = 20;
+        const LAMP_POST_WIDTH = 30;
+        const TRACTOR_WIDTH = 70;
+        const TRACTOR_HEIGHT = 90;
+        const MIN_BRUSH_WIDTH = 100;
+        let MAX_BRUSH_WIDTH = ROAD_WIDTH - CURB_WIDTH * 2;
+        const BRUSH_HEIGHT = 20;
+        const COINS_TO_MAX_BRUSH = 30;
+        const BRUSH_DECAY_RATE = 0.008;
+
+        // Функция масштабирования canvas
+        function resizeCanvas(fullscreen) {
+            if (fullscreen) {
+                // Вычисляем размер с учётом заголовка и панели управления
+                const availableHeight = window.innerHeight - 140;
+                const availableWidth = window.innerWidth - 40;
+                
+                // Сохраняем пропорции 4:3
+                const aspectRatio = BASE_WIDTH / BASE_HEIGHT;
+                let newWidth, newHeight;
+                
+                if (availableWidth / availableHeight > aspectRatio) {
+                    newHeight = availableHeight;
+                    newWidth = newHeight * aspectRatio;
+                } else {
+                    newWidth = availableWidth;
+                    newHeight = newWidth / aspectRatio;
+                }
+                
+                canvas.width = newWidth;
+                canvas.height = newHeight;
+                scale = newWidth / BASE_WIDTH;
+            } else {
+                canvas.width = BASE_WIDTH;
+                canvas.height = BASE_HEIGHT;
+                scale = 1;
+            }
+            
+            // Пересчитываем размеры дороги
+            ROAD_WIDTH = BASE_ROAD_WIDTH * scale;
+            ROAD_LEFT = (canvas.width - ROAD_WIDTH) / 2;
+            ROAD_RIGHT = ROAD_LEFT + ROAD_WIDTH;
+            MAX_BRUSH_WIDTH = ROAD_WIDTH - CURB_WIDTH * 2 * scale;
+            
+            isFullscreen = fullscreen;
+        }
+
+        // Игровое состояние
+        let gameRunning = false;
+        let distance = 0;
+        let score = 0;
+        let speed = 2;
+        let tractorX = canvas.width / 2;
+        let tractorY = canvas.height - 150;
+        let tractorBaseY = canvas.height - 150;
+        let tractorTargetY = tractorBaseY;
+        let currentBrushWidth = MIN_BRUSH_WIDTH;
+        let totalCoins = 0;
+
+        // Прыжок
+        let isJumping = false;
+        let jumpVelocity = 0;
+        let jumpHeight = 0;
+        const JUMP_FORCE = 15;
+        const GRAVITY = 0.8;
+        const MAX_JUMP_HEIGHT = 80;
+
+        // Объекты на дороге
+        let lampPosts = [];
+        let clearedPath = [];
+        let snowParticles = [];
+        let coins = [];
+        let bullets = []; // Снаряды-щётки
+        let trees = []; // Ёлки на газонах
+        let cars = []; // Машинки на дороге
+
+        // Уведомление об аварии
+        const crashNotification = document.getElementById('crashNotification');
+        let crashTimeout = null;
+
+        // Управление
+        let keys = {
+            left: false,
+            right: false,
+            up: false,
+            down: false,
+            space: false,
+            plus: false,
+            minus: false
+        };
+
+        // Touch state для свайп-управления
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchStartTime = 0;
+        let isTouching = false;
+        let touchMoveX = 0;
+
+        // Detect touch device
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0);
+
+        // Инициализация
+        function init() {
+            distance = 0;
+            score = 0;
+            totalCoins = 0;
+            tractorX = canvas.width / 2;
+            tractorY = canvas.height - 150 * scale;
+            tractorBaseY = canvas.height - 150 * scale;
+            tractorTargetY = tractorBaseY;
+            currentBrushWidth = MIN_BRUSH_WIDTH * scale;
+            isJumping = false;
+            jumpVelocity = 0;
+            jumpHeight = 0;
+            lampPosts = [];
+            clearedPath = [];
+            snowParticles = [];
+            coins = [];
+            bullets = [];
+            trees = [];
+            cars = [];
+            
+            // Создаём начальные фонарные столбы
+            for (let i = 0; i < 10; i++) {
+                lampPosts.push({
+                    y: -i * 150 * scale,
+                    side: i % 2 === 0 ? 'left' : 'right'
+                });
+            }
+
+            // Создаём начальные ёлки на газонах
+            for (let i = 0; i < 15; i++) {
+                trees.push({
+                    y: -i * 120 * scale + Math.random() * 60 * scale,
+                    x: Math.random() * 0.6 + 0.2, // Позиция на газоне (0-1)
+                    side: i % 2 === 0 ? 'left' : 'right',
+                    scale: 0.6 + Math.random() * 0.4 // Разный размер
+                });
+            }
+
+            // Создаём начальные машинки (редко)
+            for (let i = 0; i < 2; i++) {
+                spawnCar(-i * 600 * scale - 300 * scale);
+            }
+
+            // Создаём снежинки
+            for (let i = 0; i < 100; i++) {
+                snowParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: (Math.random() * 3 + 1) * scale,
+                    speed: (Math.random() * 2 + 1) * scale
+                });
+            }
+
+            // Создаём начальные монеты
+            for (let i = 0; i < 5; i++) {
+                spawnCoin(-i * 200 * scale - 100 * scale);
+            }
+
+            updateDisplays();
+        }
+
+        // Создание монеты
+        function spawnCoin(y) {
+            const minX = ROAD_LEFT + CURB_WIDTH * scale + 30 * scale;
+            const maxX = ROAD_RIGHT - CURB_WIDTH * scale - 30 * scale;
+            coins.push({
+                x: minX + Math.random() * (maxX - minX),
+                y: y || -50 * scale,
+                rotation: 0,
+                collected: false,
+                scale: 1
+            });
+        }
+
+        // Стрельба щёткой
+        function shootBrush() {
+            bullets.push({
+                x: tractorX,
+                y: tractorY - TRACTOR_HEIGHT/2 * scale - BRUSH_HEIGHT * scale - 20 * scale,
+                width: 30 * scale, // Маленькая щётка
+                speed: 15 * scale
+            });
+        }
+
+        // Создание машинки
+        function spawnCar(y) {
+            const carWidth = 50 * scale;
+            const minX = ROAD_LEFT + CURB_WIDTH * scale + carWidth;
+            const maxX = ROAD_RIGHT - CURB_WIDTH * scale - carWidth;
+            cars.push({
+                x: minX + Math.random() * (maxX - minX),
+                y: y || -100 * scale,
+                width: 50 * scale,
+                height: 70 * scale,
+                speed: 0.5 + Math.random() * 1.5 // Машинки едут медленнее трактора
+            });
+        }
+
+        // Показ уведомления об аварии
+        function showCrashNotification() {
+            if (crashTimeout) {
+                clearTimeout(crashTimeout);
+            }
+            crashNotification.classList.add('show');
+            crashTimeout = setTimeout(() => {
+                crashNotification.classList.remove('show');
+            }, 800);
+        }
+
+        // Проверка столкновения щётки с объектами на газоне
+        function checkBrushCollisions() {
+            const brushLeft = tractorX - currentBrushWidth / 2;
+            const brushRight = tractorX + currentBrushWidth / 2;
+            const brushY = tractorY - TRACTOR_HEIGHT/2 * scale - BRUSH_HEIGHT * scale;
+            
+            // Границы газонов
+            const leftGrassRight = ROAD_LEFT;
+            const rightGrassLeft = ROAD_RIGHT;
+            
+            // Проверяем, заезжает ли щётка на газон
+            const brushOnLeftGrass = brushLeft < leftGrassRight;
+            const brushOnRightGrass = brushRight > rightGrassLeft;
+            
+            // Проверка столкновений с ёлками
+            for (let i = trees.length - 1; i >= 0; i--) {
+                const tree = trees[i];
+                const grassWidth = ROAD_LEFT;
+                let treeX;
+                
+                if (tree.side === 'left') {
+                    treeX = tree.x * grassWidth;
+                    if (!brushOnLeftGrass) continue;
+                } else {
+                    treeX = ROAD_RIGHT + tree.x * grassWidth;
+                    if (!brushOnRightGrass) continue;
+                }
+                
+                const treeHeight = 120 * scale * tree.scale;
+                const treeWidth = treeHeight * 0.4;
+                
+                // Проверяем столкновение
+                if (brushY < tree.y && brushY > tree.y - treeHeight) {
+                    if ((tree.side === 'left' && brushLeft < treeX + treeWidth/2) ||
+                        (tree.side === 'right' && brushRight > treeX - treeWidth/2)) {
+                        // Удаляем ёлку
+                        trees.splice(i, 1);
+                        showCrashNotification();
+                    }
+                }
+            }
+            
+            // Проверка столкновений с фонарями
+            for (let i = lampPosts.length - 1; i >= 0; i--) {
+                const lamp = lampPosts[i];
+                let lampX;
+                
+                if (lamp.side === 'left') {
+                    lampX = ROAD_LEFT - 25 * scale;
+                    if (!brushOnLeftGrass) continue;
+                } else {
+                    lampX = ROAD_RIGHT + 25 * scale;
+                    if (!brushOnRightGrass) continue;
+                }
+                
+                // Проверяем столкновение с фонарём
+                if (brushY < lamp.y + 80 * scale && brushY > lamp.y - 20 * scale) {
+                    if ((lamp.side === 'left' && brushLeft < lampX + 15 * scale) ||
+                        (lamp.side === 'right' && brushRight > lampX - 15 * scale)) {
+                        // Удаляем фонарь
+                        lampPosts.splice(i, 1);
+                        showCrashNotification();
+                    }
+                }
+            }
+        }
+
+        // Обновление снарядов
+        function updateBullets(currentSpeed) {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.y -= bullet.speed; // Летит вверх
+                
+                // Добавляем очищенный путь от снаряда
+                clearedPath.push({
+                    x: bullet.x,
+                    y: bullet.y,
+                    width: bullet.width
+                });
+                
+                // Удаляем снаряд если вылетел за экран
+                if (bullet.y < -50 * scale) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        // Блокировка всех клавиш кроме стрелок и пробела
+        function handleKeyDown(e) {
+            if (!gameRunning) return;
+            
+            // Разрешаем стрелки, пробел, + и -
+            const allowedKeys = [37, 38, 39, 40, 32, 187, 189, 107, 109, 61, 173];
+            if (allowedKeys.includes(e.keyCode)) {
+                e.preventDefault();
+                
+                switch(e.keyCode) {
+                    case 37: keys.left = true; break;
+                    case 38: keys.up = true; break;
+                    case 39: keys.right = true; break;
+                    case 40: keys.down = true; break;
+                    case 32:
+                        // Прыжок + стрельба щёткой
+                        if (!isJumping) {
+                            isJumping = true;
+                            jumpVelocity = JUMP_FORCE;
+                        }
+                        shootBrush();
+                        break;
+                    case 187: // + на основной клавиатуре
+                    case 107: // + на numpad
+                    case 61:  // + в Firefox
+                        keys.plus = true;
+                        break;
+                    case 189: // - на основной клавиатуре
+                    case 109: // - на numpad
+                    case 173: // - в Firefox
+                        keys.minus = true;
+                        break;
+                }
+            } else {
+                e.preventDefault();
+                return false;
+            }
+        }
+
+        function handleKeyUp(e) {
+            if (!gameRunning) return;
+            
+            e.preventDefault();
+            
+            switch(e.keyCode) {
+                case 37: keys.left = false; break;
+                case 38: keys.up = false; break;
+                case 39: keys.right = false; break;
+                case 40: keys.down = false; break;
+                case 187:
+                case 107:
+                case 61:
+                    keys.plus = false;
+                    break;
+                case 189:
+                case 109:
+                case 173:
+                    keys.minus = false;
+                    break;
+            }
+        }
+
+        // Обновление игры
+        function update() {
+            if (!gameRunning) return;
+
+            // Управление скоростью через + и -
+            if (keys.plus && speed < 5) {
+                speed = Math.min(5, speed + 0.05);
+                speedSlider.value = Math.round(speed);
+                speedValue.textContent = Math.round(speed) + 'x';
+            }
+            if (keys.minus && speed > 1) {
+                speed = Math.max(1, speed - 0.05);
+                speedSlider.value = Math.round(speed);
+                speedValue.textContent = Math.round(speed) + 'x';
+            }
+
+            // Торможение (стрелка вниз)
+            let currentSpeed = speed;
+            if (keys.down) {
+                currentSpeed = speed * 0.3; // Замедляем до 30%
+            }
+
+            // Движение трактора вперёд/назад (вверх по экрану) с учётом масштаба
+            if (keys.up) {
+                tractorTargetY = 150 * scale; // Едет вперёд (к верху экрана)
+            } else {
+                tractorTargetY = tractorBaseY; // Возвращается назад
+            }
+            
+            // Плавное движение трактора по вертикали
+            const verticalSpeed = 8 * scale;
+            if (tractorY > tractorTargetY) {
+                tractorY = Math.max(tractorTargetY, tractorY - verticalSpeed);
+            } else if (tractorY < tractorTargetY) {
+                tractorY = Math.min(tractorTargetY, tractorY + verticalSpeed * 0.5);
+            }
+
+            // Движение трактора влево/вправо с учётом масштаба
+            // Трактор двигается до бордюра, щётка может заезжать на газон
+            const moveSpeed = 5 * scale;
+            const tractorHalfWidth = TRACTOR_WIDTH/2 * scale;
+            if (keys.left) {
+                tractorX = Math.max(ROAD_LEFT + CURB_WIDTH * scale + tractorHalfWidth, tractorX - moveSpeed);
+            }
+            if (keys.right) {
+                tractorX = Math.min(ROAD_RIGHT - CURB_WIDTH * scale - tractorHalfWidth, tractorX + moveSpeed);
+            }
+
+            // Проверка столкновения щётки с объектами на газоне
+            checkBrushCollisions();
+
+            // Прыжок
+            if (isJumping) {
+                jumpHeight += jumpVelocity * scale;
+                jumpVelocity -= GRAVITY;
+                
+                if (jumpHeight <= 0) {
+                    jumpHeight = 0;
+                    isJumping = false;
+                    jumpVelocity = 0;
+                }
+                
+                if (jumpHeight > MAX_JUMP_HEIGHT * scale) {
+                    jumpHeight = MAX_JUMP_HEIGHT * scale;
+                }
+            }
+
+            // Обновление расстояния и очков
+            distance += currentSpeed * 0.5;
+            score = Math.floor(distance / 10);
+
+            // Добавляем очищенный путь (только если не в прыжке)
+            if (jumpHeight < 20 * scale) {
+                clearedPath.push({
+                    x: tractorX,
+                    y: tractorY,
+                    width: currentBrushWidth
+                });
+            }
+
+            // Двигаем очищенный путь вниз и удаляем старые
+            for (let i = clearedPath.length - 1; i >= 0; i--) {
+                clearedPath[i].y += currentSpeed * 2 * scale;
+                if (clearedPath[i].y > canvas.height + 50 * scale) {
+                    clearedPath.splice(i, 1);
+                }
+            }
+
+            // Обновление фонарных столбов
+            for (let i = lampPosts.length - 1; i >= 0; i--) {
+                lampPosts[i].y += currentSpeed * 2 * scale;
+                if (lampPosts[i].y > canvas.height + 100 * scale) {
+                    lampPosts.splice(i, 1);
+                }
+            }
+            
+            // Спавн новых фонарей если их мало
+            if (lampPosts.length < 8) {
+                const lastY = lampPosts.length > 0 ? Math.min(...lampPosts.map(l => l.y)) : 0;
+                lampPosts.push({
+                    y: lastY - 150 * scale,
+                    side: Math.random() > 0.5 ? 'left' : 'right'
+                });
+            }
+
+            // Обновление ёлок
+            for (let i = trees.length - 1; i >= 0; i--) {
+                trees[i].y += currentSpeed * 2 * scale;
+                if (trees[i].y > canvas.height + 150 * scale) {
+                    trees.splice(i, 1);
+                }
+            }
+            
+            // Спавн новых ёлок если их мало
+            if (trees.length < 12) {
+                const lastY = trees.length > 0 ? Math.min(...trees.map(t => t.y)) : 0;
+                trees.push({
+                    y: lastY - 100 * scale - Math.random() * 80 * scale,
+                    x: Math.random() * 0.6 + 0.2,
+                    side: Math.random() > 0.5 ? 'left' : 'right',
+                    scale: 0.6 + Math.random() * 0.4
+                });
+            }
+
+            // Обновление машинок
+            for (let i = cars.length - 1; i >= 0; i--) {
+                const car = cars[i];
+                // Машинки едут медленнее, поэтому относительно трактора движутся вниз
+                car.y += currentSpeed * 2 * scale - car.speed * scale;
+                
+                // Добавляем след от машинки (очищенный путь)
+                clearedPath.push({
+                    x: car.x,
+                    y: car.y + car.height/2,
+                    width: car.width * 0.8
+                });
+                
+                // Удаляем машинку если ушла за экран
+                if (car.y > canvas.height + 100 * scale) {
+                    cars.splice(i, 1);
+                }
+            }
+            
+            // Спавн новых машинок (редко)
+            if (cars.length < 2) {
+                const lastCarY = cars.length > 0 ? Math.min(...cars.map(c => c.y)) : 0;
+                if (lastCarY > -400 * scale || cars.length === 0) {
+                    spawnCar(lastCarY - 500 * scale - Math.random() * 300 * scale);
+                }
+            }
+
+            // Обновление монет
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const coin = coins[i];
+                coin.y += currentSpeed * 2 * scale;
+                coin.rotation += 0.1;
+
+                // Проверка сбора монеты
+                if (!coin.collected) {
+                    const dx = Math.abs(coin.x - tractorX);
+                    const dy = Math.abs(coin.y - (tractorY - jumpHeight));
+                    
+                    if (dx < currentBrushWidth/2 + 20 * scale && dy < TRACTOR_HEIGHT/2 * scale + 20 * scale) {
+                        // Собираем монету только если щётка НЕ максимальная
+                        const minBrush = MIN_BRUSH_WIDTH * scale;
+                        if (currentBrushWidth < MAX_BRUSH_WIDTH - 1) {
+                            coin.collected = true;
+                            totalCoins++;
+                            
+                            // Увеличиваем ширину щётки (с учётом масштаба)
+                            const brushIncrease = (MAX_BRUSH_WIDTH - minBrush) / COINS_TO_MAX_BRUSH;
+                            currentBrushWidth = Math.min(MAX_BRUSH_WIDTH, currentBrushWidth + brushIncrease);
+                        }
+                        // Если щётка максимальная - монета просто проезжает мимо
+                    }
+                }
+
+                // Анимация собранной монеты
+                if (coin.collected) {
+                    coin.scale -= 0.1;
+                    if (coin.scale <= 0) {
+                        coins.splice(i, 1);
+                    }
+                }
+
+                // Удаление монеты за пределами экрана
+                if (coin.y > canvas.height + 50 * scale && !coin.collected) {
+                    coins.splice(i, 1);
+                }
+            }
+
+            // Уменьшение щётки со временем (с учётом масштаба)
+            const minBrush = MIN_BRUSH_WIDTH * scale;
+            if (currentBrushWidth > minBrush) {
+                currentBrushWidth = Math.max(minBrush, currentBrushWidth - BRUSH_DECAY_RATE * currentSpeed * scale);
+            }
+
+            // Спавн новых монет - ТОЛЬКО когда щётка меньше 50% от максимума
+            const brushPercent = (currentBrushWidth - minBrush) / (MAX_BRUSH_WIDTH - minBrush);
+            
+            // Не спавним монеты если щётка больше 50%
+            if (brushPercent < 0.5) {
+                const uncollectedCoins = coins.filter(c => !c.collected).length;
+                if (uncollectedCoins < 3) {
+                    const lastCoinY = coins.length > 0 && uncollectedCoins > 0 
+                        ? Math.min(...coins.filter(c => !c.collected).map(c => c.y)) 
+                        : 0;
+                    
+                    if (lastCoinY > -100 * scale || uncollectedCoins === 0) {
+                        spawnCoin(lastCoinY - 200 * scale - Math.random() * 150 * scale);
+                    }
+                }
+            }
+
+            // Обновление снежинок
+            for (let particle of snowParticles) {
+                particle.y += particle.speed + currentSpeed * scale;
+                if (particle.y > canvas.height) {
+                    particle.y = -10 * scale;
+                    particle.x = Math.random() * canvas.width;
+                }
+            }
+
+            // Обновление снарядов-щёток
+            updateBullets(currentSpeed);
+
+            updateDisplays();
+        }
+
+        function updateDisplays() {
+            const meters = Math.floor(distance);
+            if (meters >= 1000) {
+                distanceDisplay.textContent = (meters / 1000).toFixed(2) + ' км';
+            } else {
+                distanceDisplay.textContent = meters + ' м';
+            }
+            scoreDisplay.textContent = score;
+            coinsDisplay.textContent = totalCoins;
+            
+            // Обновление индикатора щётки (с учётом масштаба)
+            const minBrush = MIN_BRUSH_WIDTH * scale;
+            const maxBrush = MAX_BRUSH_WIDTH;
+            const brushPercent = ((currentBrushWidth - minBrush) / (maxBrush - minBrush)) * 100;
+            brushFill.style.width = Math.max(brushPercent, 5) + '%';
+        }
+
+        // Отрисовка
+        function draw() {
+            // Фон (трава/земля по бокам)
+            ctx.fillStyle = '#2d5a27';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Бордюры
+            ctx.fillStyle = '#555555';
+            ctx.fillRect(ROAD_LEFT, 0, CURB_WIDTH * scale, canvas.height);
+            ctx.fillRect(ROAD_RIGHT - CURB_WIDTH * scale, 0, CURB_WIDTH * scale, canvas.height);
+
+            // Дорога со снегом (белая)
+            ctx.fillStyle = '#e8e8e8';
+            ctx.fillRect(ROAD_LEFT + CURB_WIDTH * scale, 0, ROAD_WIDTH - CURB_WIDTH * 2 * scale, canvas.height);
+
+            // Рисуем очищенный путь (асфальт)
+            ctx.fillStyle = '#404040';
+            for (let cleared of clearedPath) {
+                ctx.fillRect(cleared.x - cleared.width/2, cleared.y - 20 * scale, cleared.width, 25 * scale);
+            }
+
+            // Разметка дороги (на очищенных участках)
+            ctx.setLineDash([30 * scale, 30 * scale]);
+            ctx.strokeStyle = '#ffcc00';
+            ctx.lineWidth = 4 * scale;
+            ctx.beginPath();
+            for (let cleared of clearedPath) {
+                if (Math.abs(cleared.x - canvas.width/2) < 30 * scale) {
+                    ctx.moveTo(canvas.width/2, cleared.y - 20 * scale);
+                    ctx.lineTo(canvas.width/2, cleared.y + 5 * scale);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Ёлки на газонах
+            for (let tree of trees) {
+                drawTree(tree);
+            }
+
+            // Фонарные столбы
+            for (let lamp of lampPosts) {
+                drawLampPost(lamp.side === 'left' ? ROAD_LEFT - 40 * scale : ROAD_RIGHT + 10 * scale, lamp.y);
+            }
+
+            // Монеты
+            for (let coin of coins) {
+                if (!coin.collected || coin.scale > 0) {
+                    drawCoin(coin);
+                }
+            }
+
+            // Машинки
+            for (let car of cars) {
+                drawCar(car);
+            }
+
+            // Снежинки
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let particle of snowParticles) {
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Тень трактора (на земле)
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            const shadowY = tractorY + TRACTOR_HEIGHT/2 * scale + 10 * scale + jumpHeight;
+            ctx.beginPath();
+            ctx.ellipse(tractorX, shadowY, TRACTOR_WIDTH/2 * scale + 5 * scale, 15 * scale - jumpHeight/10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Снаряды-щётки
+            for (let bullet of bullets) {
+                drawBullet(bullet);
+            }
+
+            // Трактор
+            drawTractor(tractorX, tractorY - jumpHeight);
+        }
+
+        function drawCoin(coin) {
+            ctx.save();
+            ctx.translate(coin.x, coin.y);
+            ctx.scale(coin.scale * scale, coin.scale * scale);
+            ctx.rotate(coin.rotation);
+
+            // Основа монеты
+            const gradient = ctx.createRadialGradient(-5, -5, 0, 0, 0, 20);
+            gradient.addColorStop(0, '#fff7a0');
+            gradient.addColorStop(0.5, '#ffd700');
+            gradient.addColorStop(1, '#b8860b');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Обводка
+            ctx.strokeStyle = '#b8860b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Символ на монете
+            ctx.fillStyle = '#b8860b';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('★', 0, 0);
+
+            // Блик
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(-6, -6, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawCar(car) {
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            
+            if (carImageLoaded && carCanvas) {
+                // Рисуем изображение машинки
+                ctx.drawImage(
+                    carCanvas,
+                    -car.width/2,
+                    -car.height/2,
+                    car.width,
+                    car.height
+                );
+            } else {
+                // Fallback - рисуем простую машинку
+                ctx.fillStyle = '#3498db';
+                ctx.fillRect(-car.width/2, -car.height/2, car.width, car.height);
+                
+                // Окна
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(-car.width/2 + 5, -car.height/4, car.width - 10, car.height/3);
+            }
+            
+            ctx.restore();
+        }
+
+        function drawBullet(bullet) {
+            ctx.save();
+            ctx.translate(bullet.x, bullet.y);
+            
+            // Щётка-пуля
+            ctx.fillStyle = '#ff6b35';
+            ctx.fillRect(-bullet.width/2, -8 * scale, bullet.width, 16 * scale);
+            
+            // Щетинки
+            ctx.strokeStyle = '#444444';
+            ctx.lineWidth = 2 * scale;
+            for (let i = -bullet.width/2 + 3 * scale; i < bullet.width/2; i += 6 * scale) {
+                ctx.beginPath();
+                ctx.moveTo(i, -8 * scale);
+                ctx.lineTo(i, -14 * scale);
+                ctx.stroke();
+            }
+            
+            // Свечение/след
+            ctx.fillStyle = 'rgba(255, 107, 53, 0.3)';
+            ctx.fillRect(-bullet.width/2, 8 * scale, bullet.width, 20 * scale);
+            
+            ctx.restore();
+        }
+
+        function drawTree(tree) {
+            // Вычисляем позицию на газоне
+            const grassWidth = ROAD_LEFT; // Ширина газона слева
+            let treeX;
+            
+            if (tree.side === 'left') {
+                treeX = tree.x * grassWidth;
+            } else {
+                treeX = ROAD_RIGHT + tree.x * grassWidth;
+            }
+            
+            const treeHeight = 120 * scale * tree.scale;
+            const treeWidth = treeHeight * 0.4; // Пропорции ёлки
+            
+            if (elkaImageLoaded && elkaCanvas) {
+                // Рисуем изображение ёлки
+                ctx.drawImage(
+                    elkaCanvas,
+                    treeX - treeWidth/2,
+                    tree.y - treeHeight,
+                    treeWidth,
+                    treeHeight
+                );
+            } else {
+                // Fallback - рисуем простую ёлку
+                ctx.fillStyle = '#1a5c32';
+                ctx.beginPath();
+                ctx.moveTo(treeX, tree.y - treeHeight);
+                ctx.lineTo(treeX - treeWidth/2, tree.y - 20 * scale);
+                ctx.lineTo(treeX + treeWidth/2, tree.y - 20 * scale);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Ствол
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(treeX - 5 * scale * tree.scale, tree.y - 20 * scale, 10 * scale * tree.scale, 20 * scale);
+            }
+        }
+
+        function drawLampPost(x, y) {
+            // Проверка на корректность координат
+            if (!isFinite(x) || !isFinite(y)) return;
+            
+            // Столб
+            ctx.fillStyle = '#333333';
+            ctx.fillRect(x + 12 * scale, y, 6 * scale, 80 * scale);
+
+            // Основание
+            ctx.fillStyle = '#222222';
+            ctx.fillRect(x + 8 * scale, y + 70 * scale, 14 * scale, 15 * scale);
+
+            // Лампа
+            ctx.fillStyle = '#333333';
+            ctx.fillRect(x, y - 10 * scale, 30 * scale, 15 * scale);
+
+            // Свечение
+            const gradient = ctx.createRadialGradient(x + 15 * scale, y + 40 * scale, 0, x + 15 * scale, y + 40 * scale, 60 * scale);
+            gradient.addColorStop(0, 'rgba(255, 240, 150, 0.3)');
+            gradient.addColorStop(1, 'rgba(255, 240, 150, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x + 15 * scale, y + 40 * scale, 60 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Лампочка
+            ctx.fillStyle = '#ffffaa';
+            ctx.fillRect(x + 8 * scale, y + 2 * scale, 14 * scale, 6 * scale);
+        }
+
+        function drawTractor(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            const tractorWidth = TRACTOR_WIDTH * scale;
+            const tractorHeight = TRACTOR_HEIGHT * scale;
+            const brushHeight = BRUSH_HEIGHT * scale;
+
+            // Щётка (спереди трактора)
+            ctx.fillStyle = '#ff6b35';
+            ctx.fillRect(-currentBrushWidth/2, -tractorHeight/2 - brushHeight - 5 * scale, currentBrushWidth, brushHeight);
+            
+            // Щетинки
+            ctx.strokeStyle = '#444444';
+            ctx.lineWidth = 2 * scale;
+            for (let i = -currentBrushWidth/2 + 5 * scale; i < currentBrushWidth/2; i += 8 * scale) {
+                ctx.beginPath();
+                ctx.moveTo(i, -tractorHeight/2 - 5 * scale);
+                ctx.lineTo(i, -tractorHeight/2 + 5 * scale);
+                ctx.stroke();
+            }
+
+            // Крепление щётки
+            ctx.fillStyle = '#cc5522';
+            ctx.fillRect(-20 * scale, -tractorHeight/2 - 8 * scale, 40 * scale, 10 * scale);
+
+            // Рисуем трактор из картинки или fallback
+            if (tractorImageLoaded && tractorCanvas) {
+                // Рисуем изображение трактора с удалённым фоном
+                ctx.drawImage(
+                    tractorCanvas,
+                    -tractorWidth/2,
+                    -tractorHeight/2,
+                    tractorWidth,
+                    tractorHeight
+                );
+            } else {
+                // Fallback - рисуем простой трактор если картинка не загружена
+                ctx.fillStyle = '#1e90ff';
+                roundRect(-tractorWidth/2, -tractorHeight/2, tractorWidth, tractorHeight, 10 * scale);
+                
+                ctx.fillStyle = '#1565c0';
+                roundRect(-tractorWidth/2 + 10 * scale, -tractorHeight/2 + 20 * scale, tractorWidth - 20 * scale, 50 * scale, 8 * scale);
+                
+                ctx.fillStyle = '#87ceeb';
+                roundRect(-tractorWidth/2 + 15 * scale, -tractorHeight/2 + 25 * scale, tractorWidth - 30 * scale, 20 * scale, 5 * scale);
+            }
+
+            // Проблесковый маячок (поверх картинки)
+            const blinkPhase = Date.now() % 500 < 250;
+            if (blinkPhase) {
+                const gradient = ctx.createRadialGradient(0, -tractorHeight/2 + 15 * scale, 0, 0, -tractorHeight/2 + 15 * scale, 25 * scale);
+                gradient.addColorStop(0, 'rgba(255, 150, 0, 0.6)');
+                gradient.addColorStop(1, 'rgba(255, 150, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(0, -tractorHeight/2 + 15 * scale, 25 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Индикатор прыжка
+            if (isJumping) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath();
+                ctx.arc(0, tractorHeight/2 + 5 * scale, 10 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function roundRect(x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Игровой цикл
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Запуск игры
+        function startGame() {
+            startOverlay.style.display = 'none';
+            gameOverOverlay.style.display = 'none';
+            gameRunning = true;
+            init();
+            if (isTouchDevice) {
+                hideHintAfterDelay();
+            }
+        }
+
+        function restartGame() {
+            gameRunning = false;
+            setTimeout(() => {
+                startGame();
+            }, 100);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            const meters = Math.floor(distance);
+            if (meters >= 1000) {
+                finalScore.textContent = (meters / 1000).toFixed(2) + ' км';
+            } else {
+                finalScore.textContent = meters + ' м';
+            }
+            finalCoins.textContent = '🪙 ' + totalCoins + ' монет собрано';
+            gameOverOverlay.style.display = 'flex';
+        }
+
+        // Полноэкранный режим
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen();
+                } else if (document.documentElement.webkitRequestFullscreen) {
+                    document.documentElement.webkitRequestFullscreen();
+                } else if (document.documentElement.msRequestFullscreen) {
+                    document.documentElement.msRequestFullscreen();
+                }
+                fullscreenBtn.textContent = '⛶ Выйти';
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+                fullscreenBtn.textContent = '⛶ Полный экран';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) {
+                fullscreenBtn.textContent = '⛶ Выйти';
+                gameContainer.classList.add('fullscreen');
+                setTimeout(() => {
+                    resizeCanvas(true);
+                    // Пересчитываем позиции объектов
+                    tractorX = canvas.width / 2;
+                    tractorY = canvas.height - 150 * scale;
+                    tractorBaseY = canvas.height - 150 * scale;
+                    tractorTargetY = tractorBaseY;
+                    currentBrushWidth = MIN_BRUSH_WIDTH * scale;
+                }, 100);
+            } else {
+                fullscreenBtn.textContent = '⛶ Полный экран';
+                gameContainer.classList.remove('fullscreen');
+                resizeCanvas(false);
+                // Пересчитываем позиции объектов
+                tractorX = canvas.width / 2;
+                tractorY = canvas.height - 150 * scale;
+                tractorBaseY = canvas.height - 150 * scale;
+                tractorTargetY = tractorBaseY;
+                currentBrushWidth = MIN_BRUSH_WIDTH * scale;
+            }
+        });
+
+        // Обработка изменения размера окна
+        window.addEventListener('resize', () => {
+            if (document.fullscreenElement) {
+                resizeCanvas(true);
+            }
+        });
+
+        // Обработчики событий
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('keyup', handleKeyUp);
+
+        // Блокируем все другие клавиши в окне
+        window.addEventListener('keydown', function(e) {
+            if (gameRunning) {
+                const allowedKeys = [37, 38, 39, 40, 32, 187, 189, 107, 109, 61, 173];
+                if (!allowedKeys.includes(e.keyCode)) {
+                    e.preventDefault();
+                    return false;
+                }
+            }
+        });
+
+        speedSlider.addEventListener('input', function() {
+            speed = parseInt(this.value);
+            speedValue.textContent = speed + 'x';
+        });
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        restartGameBtn.addEventListener('click', restartGame);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+        // Предотвращаем скролл страницы стрелками, пробелом и +/-
+        window.addEventListener('keydown', function(e) {
+            if ([32, 37, 38, 39, 40, 187, 189, 107, 109, 61, 173].indexOf(e.keyCode) > -1) {
+                e.preventDefault();
+            }
+        }, false);
+
+        // ==================== TOUCH CONTROLS (Swipe) ====================
+
+        // Prevent default touch behavior to avoid scrolling
+        document.addEventListener('touchmove', function(e) {
+            if (gameRunning) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Touch handlers on canvas
+        canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+        canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            if (!gameRunning) return;
+            
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            touchStartTime = Date.now();
+            isTouching = true;
+            touchMoveX = 0;
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!isTouching || !gameRunning) return;
+            
+            const touch = e.touches[0];
+            const deltaX = touch.clientX - touchStartX;
+            const deltaY = touch.clientY - touchStartY;
+            
+            // Горизонтальное движение - перемещение трактора
+            // Используем относительное смещение от начальной точки
+            touchMoveX = deltaX;
+            
+            // Прямое управление позицией трактора на основе свайпа
+            const sensitivity = 1.5; // Чувствительность
+            const targetX = tractorX + deltaX * sensitivity * scale * 0.1;
+            
+            // Ограничиваем позицию в пределах дороги
+            const minX = ROAD_LEFT + CURB_WIDTH * scale + currentBrushWidth/2;
+            const maxX = ROAD_RIGHT - CURB_WIDTH * scale - currentBrushWidth/2;
+            tractorX = Math.max(minX, Math.min(maxX, targetX));
+            
+            // Обновляем начальную точку для плавного движения
+            touchStartX = touch.clientX;
+            
+            // Вертикальный свайп - ускорение/торможение
+            const verticalThreshold = 30;
+            if (deltaY < -verticalThreshold) {
+                // Свайп вверх - ускорение
+                keys.up = true;
+                keys.down = false;
+            } else if (deltaY > verticalThreshold) {
+                // Свайп вниз - торможение
+                keys.down = true;
+                keys.up = false;
+            }
+        }
+
+        function handleTouchEnd(e) {
+            e.preventDefault();
+            
+            const touchDuration = Date.now() - touchStartTime;
+            const totalMoveX = Math.abs(touchMoveX);
+            
+            // Если это был короткий тап (не свайп) - прыжок + стрельба
+            if (touchDuration < 200 && totalMoveX < 20) {
+                if (gameRunning) {
+                    // Прыжок
+                    if (!isJumping) {
+                        isJumping = true;
+                        jumpVelocity = JUMP_FORCE;
+                    }
+                    // Стрельба
+                    shootBrush();
+                }
+            }
+            
+            // Сброс состояний
+            isTouching = false;
+            keys.up = false;
+            keys.down = false;
+            touchMoveX = 0;
+        }
+
+        // Prevent zoom on double tap
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        // Prevent pinch zoom
+        document.addEventListener('gesturestart', function(e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        // Скрываем подсказку через 5 секунд после начала игры
+        function hideHintAfterDelay() {
+            setTimeout(() => {
+                const hint = document.getElementById('touchHint');
+                if (hint) {
+                    hint.style.opacity = '0';
+                    hint.style.transition = 'opacity 1s';
+                    setTimeout(() => hint.style.display = 'none', 1000);
+                }
+            }, 5000);
+        }
+
+        // ==================== END TOUCH CONTROLS ====================
+
+        // Запуск игрового цикла
+        init();
+        draw();
+        gameLoop();
+    </script>
+</body>
+</html>
